@@ -83,7 +83,7 @@ export default function StatusBar({
 
         <GitHubStars />
 
-        <span className="font-mono text-xs text-muted">v1.0.1</span>
+        <span className="font-mono text-xs text-muted">v1.0.0</span>
       </div>
     </footer>
   );

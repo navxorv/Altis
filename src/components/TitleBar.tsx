@@ -98,7 +98,7 @@ export default function TitleBar({
             <span className="text-[16px] font-semibold tracking-tight text-main">
               Altis
             </span>
-            <span className="font-mono text-xs text-muted">1.0.1</span>
+            <span className="font-mono text-xs text-muted">1.0.0</span>
           </div>
         </div>
 

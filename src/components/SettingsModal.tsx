@@ -540,7 +540,7 @@ export default function SettingsModal({
                           Altis
                         </div>
                         <div className="mt-0.5 font-mono text-xs text-dim">
-                          Version 1.0.1 · Built with Tauri & React
+                          Version 1.0.0 · Built with Tauri & React
                         </div>
                       </div>
                     </div>

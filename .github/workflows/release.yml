@@ -47,5 +47,5 @@ jobs:
 
             > Unsigned build: Windows SmartScreen may warn on first run
             > (More info -> Run anyway).
-          releaseDraft: false
+          releaseDraft: true
           prerelease: false
