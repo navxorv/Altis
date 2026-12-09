@@ -1,66 +1,101 @@
-# Altis
+<div align="center">
 
-A lightweight, encrypted multi-account manager and launcher for Roblox built with **Rust**, **Tauri v2**, and **React**.
+<img src="assets/banner.png" alt="Altis — Multi-account manager and launcher for Roblox" width="100%" />
 
-## Features
+<br />
 
-### Authentication & Session Isolation
-- **6-Digit Quick Log In:** Pair accounts via Roblox's device code flow without typing passwords or triggering captchas.
-- **Incognito WebView Login:** Captures `.ROBLOSECURITY` cookies inside an isolated incognito window so multi-account logins never collide.
-- **Smart Bulk Importer:** Paste single cookies, multi-line lists, or raw `user:pass:cookie` / header strings with automatic extraction and validation.
-- **Isolated Account Browsers:** Dedicated WebView profile per account with auto-injected sessions for browsing `roblox.com/home` or claiming web events.
+**Fast, local, and encrypted multi-account manager for Roblox on Windows.**
+
+[![Latest Release](https://img.shields.io/github/v/release/navxorv/Altis?style=flat-square&color=0ea5e9)](https://github.com/navxorv/Altis/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-1e293b?style=flat-square)](https://github.com/navxorv/Altis/releases/latest)
+[![Installer](https://img.shields.io/badge/installer-3.39%20MB-1e293b?style=flat-square)](https://github.com/navxorv/Altis/releases/latest)
+[![License](https://img.shields.io/github/license/navxorv/Altis?style=flat-square&color=1e293b)](LICENSE)
+
+[**Download Latest Release**](https://github.com/navxorv/Altis/releases/latest) · [**Report an Issue**](https://github.com/navxorv/Altis/issues)
+
+</div>
+
+---
+
+## Download & Install
+
+1. Download **`Altis_1.0.0_x64-setup.exe`** (recommended) or **`Altis_1.0.0_x64_en-US.msi`** from the [**Releases**](https://github.com/navxorv/Altis/releases/latest) page.
+2. Run the installer.
+
+> **Windows SmartScreen Warning:** Because Altis is an independent open-source project without a paid signing certificate, Windows will show *"Windows protected your PC"* on first run. Click **More info** → **Run anyway**. Every release binary is built directly from this repository via GitHub Actions and includes a SHA-256 checksum for verification.
+
+---
+
+## Why Altis
+
+### Effortless Account Switching
+- **6-Digit Quick Log In:** Add accounts using Roblox's official device code—no password typing and no captcha loops.
+- **Collision-Free Browser Login:** Isolated incognito login windows automatically capture sessions without overwriting existing accounts.
+- **Smart Bulk Import:** Paste single cookies, multi-line lists, or `user:pass:cookie` formats with instant validation.
+- **Isolated Account Browsers:** Open `roblox.com/home` per account in its own dedicated profile for web events or settings.
 
 ### Multi-Instance Launching
-- **In-WebView Game Picker:** Replaces the web *Play* button with **Pick this game** to populate `Place ID` directly, plus automatic `roblox-player:` URI capture.
-- **Multi-Client Pipeline:** Built-in `ROBLOX_singletonMutex` handling, batch launch delays, and per-account previous-instance termination.
-- **Smart Server Joining:** Join specific `Job ID`s, shuffle into random or lowest-population servers, or paste VIP/private server links directly into the `Place ID` field.
-- **Client Tweaks:** Integrated `ClientAppSettings.json` editor for FPS unlocking and client flags.
+- **True Multi-Client:** Launch multiple Roblox instances simultaneously with configurable batch delays and automatic cleanup of old sessions.
+- **In-App Game Picker:** Browse games inside Altis and populate `Place ID` in one click, or paste VIP/private server links directly.
+- **Smart Server Joining:** Join a specific `Job ID`, or automatically shuffle accounts into random or lowest-population servers.
+- **Built-in Client Tweaks:** Unlock FPS and edit `ClientAppSettings.json` flags without external tools.
 
-### Security & Architecture
-- **Encrypted Vault:** Local account storage (`accounts.dat`) secured with **Argon2** key derivation and **XChaCha20-Poly1305** AEAD encryption, with optional master password protection.
-- **Backend Cookie Isolation:** Sensitive tokens and credentials remain strictly inside the Rust backend and are never exposed to the frontend UI layer.
-- **Fast Native UI:** Dark interface featuring a `Ctrl+K` command palette, numbered groups, drag-to-reorder, account notes, and custom themes.
+### Monitoring & Automation
+- **Active Client & Window Manager:** Monitor PID, RAM, and CPU% per account, then organize windows instantly with **Tile**, **Cascade**, or **Minimize All**.
+- **Account & Friend Utilities:** Bulk cookie/ban health checks, mass friend adding, incoming request manager, server browser, and outfit switcher.
+- **Auto-Watcher & Alerts:** Automatically detect stuck/crashed clients, relaunch via Presence tracking, and send status updates to Discord webhooks.
 
-### Client Monitor & Utilities
-- **Active Clients & Window Manager:** Track running Roblox processes (PID, RAM, CPU%, matched account) and arrange windows with **Tile**, **Cascade**, or **Minimize All**.
-- **Account & Friend Tools:** Bulk cookie health/ban checker, mass friend adder, incoming request manager, and quick account settings (display name, privacy, password, email, Quick Log In authorization).
-- **Game & Avatar Utilities:** Server browser (player count, ping, FPS), outfit browser/equipper, and user server follower.
-- **Automation & Local API:** Auto-watcher for stuck/crashed clients, Presence-based auto-relaunch with cooldowns, Discord webhook notifications, and a local `127.0.0.1` HTTP API (`/accounts`, `/launch`).
+<details>
+<summary><strong>Advanced & Power-User Tools</strong></summary>
 
-### Extra Tools
-- **WEAO Tracker:** Live status monitor for executors (`Updated`, `Detected`, `sUNC%`, `UNC%`) and Roblox client build hashes across platforms.
-- **Deployment Downloader:** Fetch and package specific Roblox client or Studio builds directly from `setup.rbxcdn.com`.
-- **Nexus Control Proxy:** Local WebSocket server with a live console for dispatching `execute`, `teleport`, and batch commands across active clients.
+- **WEAO Tracker:** Live status monitor for executors (`Updated`, `Detected`, `sUNC%`, `UNC%`) and Roblox build hashes across platforms.
+- **Deployment Downloader:** Fetch and package specific Roblox Client or Studio versions directly from `setup.rbxcdn.com`.
+- **Nexus Control Proxy:** Local WebSocket server with a live console to dispatch `execute`, `teleport`, and batch commands to active clients.
+- **Local HTTP API:** Integrates with external scripts via `127.0.0.1` (`/accounts`, `/launch`).
 
-## Tech Stack
-- **Backend:** Rust, Tauri v2, Tokio, Reqwest, Argon2, ChaCha20Poly1305
-- **Frontend:** React, TypeScript, Tailwind CSS
+</details>
+
+---
+
+## Security & Privacy
+
+- **100% Local & Encrypted:** Your accounts are stored locally in `accounts.dat`, encrypted using **Argon2** key derivation and **XChaCha20-Poly1305**, with optional master password protection.
+- **Backend Cookie Isolation:** `.ROBLOSECURITY` tokens stay strictly inside the Rust backend and are never exposed to the UI layer.
+- **Zero Telemetry:** Altis communicates directly with Roblox (and optional services you explicitly trigger, such as Discord webhooks or WEAO). No third-party tracking servers.
+
+---
 
 ## Building from Source
+
+<details>
+<summary>Show build instructions (Node.js & Rust required)</summary>
 
 ### Prerequisites
 - [Node.js](https://nodejs.org/) (v18+)
 - [Rust](https://www.rust-lang.org/tools/install) (stable toolchain)
 - [Tauri v2 Prerequisites](https://v2.tauri.app/start/prerequisites/) (WebView2 & C++ Build Tools on Windows)
 
-### Setup
+### Commands
 ```bash
 git clone https://github.com/navxorv/Altis.git
 cd Altis
 npm install
-```
 
-### Development & Build
-```bash
 # Run in development mode
 npm run tauri dev
 
-# Build production executable
+# Build Windows installers (.exe & .msi)
 npm run tauri build
 ```
 
+</details>
+
+---
+
 ## Disclaimer
+
 Altis is an independent third-party utility and is not affiliated with, endorsed, or sponsored by Roblox Corporation. Use at your own discretion.
 
 ## License
-Copyright © 2026 [XorvaSpazz](https://github.com/navxorv). All rights reserved.
+
+[MIT License](LICENSE) — Copyright © 2026 [XorvaSpazz](https://github.com/navxorv).
