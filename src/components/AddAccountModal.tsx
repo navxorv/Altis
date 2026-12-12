@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import BulkLoginTab from "./BulkLoginTab";
 import { Copy, FileUp, Globe, KeyRound, Loader2 } from "lucide-react";
 import { api } from "../api";
 import { toast } from "../toast";
@@ -13,7 +14,7 @@ import { Textarea } from "./ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import type { AccountView, QuickLoginSession } from "../types";
 
-type Tab = "quick" | "browser" | "cookie" | "bulk";
+type Tab = "quick" | "browser" | "cookie" | "bulk" | "bulk-login";
 
 export default function AddAccountModal({
   onClose,
@@ -41,6 +42,7 @@ export default function AddAccountModal({
             <TabsTrigger value="browser">Browser</TabsTrigger>
             <TabsTrigger value="cookie">Cookie</TabsTrigger>
             <TabsTrigger value="bulk">Bulk Import</TabsTrigger>
+            <TabsTrigger value="bulk-login">Bulk Login</TabsTrigger>
           </TabsList>
 
           <div className="p-4">
@@ -55,6 +57,9 @@ export default function AddAccountModal({
             </TabsContent>
             <TabsContent value="bulk">
               <BulkTab onAdded={onAdded} onClose={onClose} />
+            </TabsContent>
+            <TabsContent value="bulk-login">
+              <BulkLoginTab onAdded={onAdded} onClose={onClose} />
             </TabsContent>
           </div>
         </Tabs>
@@ -126,7 +131,7 @@ function QuickTab({
     <div className="space-y-3">
       <div className="rounded-lg border border-line bg-panel p-4 text-center">
         <div className="text-[11px] text-dim">
-          Enter this code in Roblox → Settings → Quick Log In
+          Enter this code in Roblox &rarr; Settings &rarr; Quick Log In
         </div>
         <div className="my-3 flex items-center justify-center gap-2.5">
           <span className="selectable font-mono text-3xl font-semibold tracking-[0.26em] text-main">

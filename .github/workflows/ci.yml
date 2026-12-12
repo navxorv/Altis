@@ -33,3 +33,6 @@ jobs:
 
       - name: Check Rust backend
         run: cargo check --manifest-path src-tauri/Cargo.toml
+
+      - name: Test account persistence updates
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib account_upsert_tests

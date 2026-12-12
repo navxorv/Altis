@@ -54,6 +54,12 @@ export const api = {
       { cookies },
       () => previewApi.addAccountsBulk(cookies)
     ),
+  openBulkLoginWindow: (username: string, password: string) =>
+    call<string>("open_bulk_login_window", { username, password }),
+  pollBulkLogin: (label: string, username: string, password: string) =>
+    call<{ status: "pending" | "closed" | "success"; account: AccountView | null }>("poll_bulk_login", { label, username, password }),
+  closeBulkLoginWindow: (label: string) =>
+    call<void>("close_bulk_login_window", { label }),
 
   openLoginWindow: () =>
     call<void>("open_login_window", undefined, () => previewApi.openLoginWindow()),

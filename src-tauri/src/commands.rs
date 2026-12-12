@@ -19,6 +19,37 @@ use crate::weao::{self, WeaoExploit, WeaoVersions};
 use crate::webapi::{self, WebApiManager};
 
 const LOGIN_LABEL: &str = "roblox-login";
+const BULK_LOGIN_PREFIX: &str = "roblox-bulk-login-";
+
+fn validate_bulk_login_label(label: &str) -> AppResult<()> {
+    if label
+        .strip_prefix(BULK_LOGIN_PREFIX)
+        .is_some_and(|id| id.len() == 32 && id.bytes().all(|c| c.is_ascii_hexdigit()))
+    {
+        Ok(())
+    } else {
+        Err(AppError::msg("invalid bulk login window"))
+    }
+}
+
+// WebView2 may hold profile files briefly after the window is destroyed.
+fn cleanup_bulk_login_profile(root: std::path::PathBuf, profile: std::path::PathBuf) {
+    tauri::async_runtime::spawn(async move {
+        for _ in 0..15 {
+            tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            let Ok(target) = tokio::fs::canonicalize(&profile).await else {
+                return;
+            };
+            // Only remove the generated session directory directly inside our profile root.
+            if target.parent() != Some(root.as_path()) {
+                return;
+            }
+            if tokio::fs::remove_dir_all(&target).await.is_ok() {
+                return;
+            }
+        }
+    });
+}
 
 fn persist(state: &AppState) -> AppResult<()> {
     let guard = state.inner.lock().unwrap();
@@ -35,6 +66,14 @@ fn new_tracker_id() -> String {
 }
 
 fn account_from_cookie(cookie: String, user: roblox::AuthenticatedUser) -> Account {
+    account_from_cookie_with_password(cookie, user, String::new())
+}
+
+fn account_from_cookie_with_password(
+    cookie: String,
+    user: roblox::AuthenticatedUser,
+    password: String,
+) -> Account {
     Account {
         user_id: user.id,
         username: user.name,
@@ -47,24 +86,84 @@ fn account_from_cookie(cookie: String, user: roblox::AuthenticatedUser) -> Accou
         last_use: Some(chrono::Utc::now().to_rfc3339()),
         saved_place_id: None,
         saved_job_id: String::new(),
-        password: String::new(),
+        password,
         auto_relaunch: false,
         order: 0,
     }
 }
 
 fn upsert(state: &AppState, account: Account) -> AccountView {
-    let view = AccountView::from(&account);
     let mut guard = state.inner.lock().unwrap();
-    if let Some(existing) = guard.accounts.iter_mut().find(|a| a.user_id == account.user_id) {
+    if let Some(existing) = guard
+        .accounts
+        .iter_mut()
+        .find(|a| a.user_id == account.user_id)
+    {
         existing.cookie = account.cookie;
         existing.username = account.username;
         existing.display_name = account.display_name;
         existing.last_use = account.last_use;
+        if !account.password.is_empty() {
+            existing.password = account.password;
+        }
+        AccountView::from(&*existing)
     } else {
+        let view = AccountView::from(&account);
         guard.accounts.push(account);
+        view
     }
-    view
+}
+
+#[cfg(test)]
+mod account_upsert_tests {
+    use super::*;
+
+    fn account(password: &str) -> Account {
+        account_from_cookie_with_password(
+            "test-session".into(),
+            roblox::AuthenticatedUser {
+                id: 42,
+                name: "test_user".into(),
+                display_name: "Test User".into(),
+            },
+            password.into(),
+        )
+    }
+
+    #[test]
+    fn relogin_preserves_metadata_and_updates_saved_password() {
+        let state = AppState::new();
+        let mut original = account("test-old-password");
+        original.alias = "Work".into();
+        original.description = "Keep this note".into();
+        original.group = "Testing".into();
+        original.auto_relaunch = true;
+        original.order = 7;
+        upsert(&state, original);
+
+        let view = upsert(&state, account("test-new-password"));
+        assert_eq!(view.alias, "Work");
+        assert_eq!(view.description, "Keep this note");
+        assert_eq!(view.group, "Testing");
+        assert!(view.auto_relaunch);
+        assert_eq!(view.order, 7);
+        assert!(view.has_password);
+        let guard = state.inner.lock().unwrap();
+        assert_eq!(guard.accounts.len(), 1);
+        assert_eq!(guard.accounts[0].password, "test-new-password");
+    }
+
+    #[test]
+    fn browser_login_preserves_existing_password() {
+        let state = AppState::new();
+        upsert(&state, account("test-saved-password"));
+        let view = upsert(&state, account(""));
+        assert!(view.has_password);
+        assert_eq!(
+            state.inner.lock().unwrap().accounts[0].password,
+            "test-saved-password"
+        );
+    }
 }
 
 #[tauri::command]
@@ -163,6 +262,202 @@ pub async fn add_accounts_bulk(
         );
     }
     Ok(BulkResult { added, failed })
+}
+
+#[tauri::command]
+pub async fn open_bulk_login_window(
+    username: String,
+    password: String,
+    app: AppHandle,
+) -> AppResult<String> {
+    let url = "https://www.roblox.com/login"
+        .parse()
+        .map_err(|_| AppError::msg("bad login url"))?;
+    let label = format!("{BULK_LOGIN_PREFIX}{:032x}", rand::random::<u128>());
+    let profile_root = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| AppError::msg(format!("could not resolve login profile directory: {e}")))?
+        .join("bulk-login");
+    std::fs::create_dir_all(&profile_root)?;
+    let profile_root = profile_root.canonicalize()?;
+    let profile = profile_root.join(&label);
+    std::fs::create_dir(&profile)?;
+    let user_json = serde_json::to_string(&username)?;
+    let pass_json = serde_json::to_string(&password)?;
+    let script = format!(
+        r#"(() => {{
+      if (window.top !== window.self || !location.pathname.toLowerCase().startsWith('/login')) return;
+      if (window.__altisBulkLoginScriptInstalled) return;
+      window.__altisBulkLoginScriptInstalled = true;
+      const username = {user_json}, password = {pass_json};
+      const userSelector = '#login-username, input[name="username"]';
+      const passSelector = '#login-password, input[name="password"]';
+      const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+      const deadline = Date.now() + 30000;
+      let stopped = false, busy = false, attempts = 0;
+      let timer, timeout;
+      const stop = () => {{
+        stopped = true;
+        clearInterval(timer);
+        clearTimeout(timeout);
+        document.removeEventListener('keydown', onManualInput, true);
+        document.removeEventListener('input', onManualInput, true);
+      }};
+      const onManualInput = (event) => {{
+        if (event.isTrusted && event.target instanceof Element &&
+            event.target.matches(userSelector + ', ' + passSelector)) stop();
+      }};
+      const aborted = () => {{
+        if (stopped || window.__altisBulkLoginClicked || Date.now() >= deadline ||
+            !location.pathname.toLowerCase().startsWith('/login')) {{ stop(); return true; }}
+        return false;
+      }};
+      const fields = () => {{
+        const userEl = document.querySelector(userSelector);
+        const passEl = document.querySelector(passSelector);
+        // The new Foundation login form has no #login-button. Never use another form's submit button.
+        const form = passEl?.closest('form');
+        const btn = form?.querySelector('#login-button, button[type="submit"], input[type="submit"]') ||
+          document.querySelector('#login-button');
+        return document.readyState === 'complete' &&
+          userEl instanceof HTMLInputElement && passEl instanceof HTMLInputElement && btn
+          ? {{ userEl, passEl, btn }} : null;
+      }};
+      const setValue = (el, value) => {{
+        el.focus();
+        const prev = el.value;
+        Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(el, value);
+        if (el._valueTracker) el._valueTracker.setValue(prev);
+        el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+        el.dispatchEvent(new Event('change', {{ bubbles: true }}));
+        el.dispatchEvent(new Event('blur', {{ bubbles: true }}));
+      }};
+      const tick = async () => {{
+        if (aborted() || busy || !fields()) return;
+        busy = true;
+        try {{
+          await wait(500);
+          while (!aborted()) {{
+            const form = fields();
+            if (!form) return;
+            if (form.userEl.value !== username || form.passEl.value !== password || attempts === 0) {{
+              if (attempts >= 6) {{ stop(); return; }}
+              attempts++;
+              setValue(form.userEl, username);
+              if (aborted()) return;
+              setValue(form.passEl, password);
+            }}
+            await wait(350);
+            if (aborted()) return;
+            const ready = fields();
+            if (ready && ready.userEl.value === username && ready.passEl.value === password &&
+                !ready.btn.disabled && ready.btn.getAttribute('aria-disabled') !== 'true' &&
+                ready.btn.getClientRects().length > 0 &&
+                ready.passEl.closest('form')?.getAttribute('aria-busy') !== 'true') {{
+              ready.btn.click();
+              window.__altisBulkLoginClicked = true;
+              stop();
+              return;
+            }}
+            await wait(400);
+          }}
+        }} catch {{
+          stop();
+        }} finally {{ busy = false; }}
+      }};
+      document.addEventListener('keydown', onManualInput, true);
+      document.addEventListener('input', onManualInput, true);
+      timer = setInterval(tick, 250);
+      timeout = setTimeout(stop, 30000);
+      tick();
+    }})()"#
+    );
+    let result = WebviewWindowBuilder::new(&app, &label, WebviewUrl::External(url))
+        .title(format!("Log in to Roblox - @{username}"))
+        .inner_size(500.0, 720.0)
+        .incognito(true)
+        .center()
+        .data_directory(profile.clone())
+        .initialization_script(script)
+        .build();
+    let win = match result {
+        Ok(win) => win,
+        Err(error) => {
+            cleanup_bulk_login_profile(profile_root, profile);
+            return Err(AppError::msg(format!(
+                "failed to open bulk login window: {error}"
+            )));
+        }
+    };
+    win.on_window_event(move |event| {
+        if matches!(event, tauri::WindowEvent::Destroyed) {
+            cleanup_bulk_login_profile(profile_root.clone(), profile.clone());
+        }
+    });
+    Ok(label)
+}
+
+#[derive(Serialize)]
+pub struct BulkLoginPoll {
+    pub status: String,
+    pub account: Option<AccountView>,
+}
+
+#[tauri::command]
+pub async fn poll_bulk_login(
+    app: AppHandle,
+    label: String,
+    username: String,
+    password: String,
+    state: State<'_, AppState>,
+) -> AppResult<BulkLoginPoll> {
+    validate_bulk_login_label(&label)?;
+    let Some(win) = app.get_webview_window(&label) else {
+        return Ok(BulkLoginPoll {
+            status: "closed".into(),
+            account: None,
+        });
+    };
+    let cookies = win
+        .cookies()
+        .map_err(|e| AppError::msg(format!("could not read login cookies: {e}")))?;
+    let Some(cookie) = cookies
+        .iter()
+        .find(|c| c.name() == ".ROBLOSECURITY")
+        .map(|c| c.value().to_string())
+    else {
+        return Ok(BulkLoginPoll {
+            status: "pending".into(),
+            account: None,
+        });
+    };
+    let user = roblox::authenticated_user(&cookie).await?;
+    if !user.name.eq_ignore_ascii_case(&username) {
+        return Err(AppError::msg(
+            "logged-in account does not match the requested username",
+        ));
+    }
+    let account = upsert(
+        &state,
+        account_from_cookie_with_password(cookie, user, password),
+    );
+    persist(&state)?;
+    let _ = win.close();
+    Ok(BulkLoginPoll {
+        status: "success".into(),
+        account: Some(account),
+    })
+}
+
+#[tauri::command]
+pub fn close_bulk_login_window(app: AppHandle, label: String) -> AppResult<()> {
+    validate_bulk_login_label(&label)?;
+    if let Some(win) = app.get_webview_window(&label) {
+        win.close()
+            .map_err(|e| AppError::msg(format!("could not close bulk login window: {e}")))?;
+    }
+    Ok(())
 }
 
 // Opens incognito so existing cookies don't block sequential account logins.
