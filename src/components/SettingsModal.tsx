@@ -20,6 +20,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { api } from "../api";
+import { APP_VERSION } from "../lib/version";
+import { isUpdateBusy, requestUpdateCheck, useUpdateStatus } from "../lib/updateStatus";
 import { toast } from "../toast";
 import { cn } from "../lib/utils";
 import { Button } from "./ui/button";
@@ -135,6 +137,7 @@ export default function SettingsModal({
   onSaved: (s: Settings) => void;
 }) {
   const [tab, setTab] = useState<Tab>("display");
+  const updateStatus = useUpdateStatus();
   const [filter, setFilter] = useState("");
   const [s, setS] = useState<Settings | null>(null);
   const [pw, setPw] = useState("");
@@ -540,17 +543,16 @@ export default function SettingsModal({
                           Altis
                         </div>
                         <div className="mt-0.5 font-mono text-xs text-dim">
-                          Version 1.0.0 · Built with Tauri & React
+                          Version {APP_VERSION}
                         </div>
                       </div>
                     </div>
                     <Button
                       variant="secondary"
-                      onClick={() =>
-                        window.dispatchEvent(new Event("altis:check-updates"))
-                      }
+                      onClick={requestUpdateCheck}
+                      disabled={isUpdateBusy(updateStatus)}
                     >
-                      Check for updates
+                      {updateStatus === "checking" ? "Checking..." : isUpdateBusy(updateStatus) ? "Updating..." : "Check for updates"}
                     </Button>
                   </div>
                 )}

@@ -1,4 +1,6 @@
 import { RefreshCw } from "lucide-react";
+import { APP_VERSION } from "../lib/version";
+import { isUpdateBusy, requestUpdateCheck, useUpdateStatus } from "../lib/updateStatus";
 import GitHubStars from "./GitHubStars";
 import type { AccountView, Settings } from "../types";
 
@@ -13,6 +15,14 @@ export default function StatusBar({
   settings: Settings | null;
   onOpenSettings: () => void;
 }) {
+  const updateStatus = useUpdateStatus();
+  const updateBusy = isUpdateBusy(updateStatus);
+  const updateLabel = updateStatus === "checking" ? "Checking..."
+    : updateStatus === "downloading" ? "Downloading..."
+    : updateStatus === "installing" ? "Installing..."
+    : updateStatus === "available" ? "Update available"
+    : updateStatus === "ready" ? "Restart to update"
+    : "Check for updates";
   return (
     <footer className="flex h-9 shrink-0 items-center justify-between border-t border-line bg-panel px-4 text-[12.5px] text-dim">
       <div className="flex min-w-0 items-center gap-4">
@@ -74,16 +84,18 @@ export default function StatusBar({
       <div className="flex shrink-0 items-center gap-4">
         <button
           type="button"
-          onClick={() => window.dispatchEvent(new Event("altis:check-updates"))}
-          className="inline-flex cursor-pointer items-center gap-1.5 text-dim transition-colors hover:text-main"
+          onClick={requestUpdateCheck}
+          aria-label={updateLabel}
+          disabled={updateBusy}
+          className="inline-flex cursor-pointer items-center gap-1.5 text-dim transition-colors hover:text-main disabled:cursor-wait disabled:opacity-60"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
-          <span>Check for updates</span>
+          <RefreshCw className={`h-3.5 w-3.5 ${updateBusy ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
+          <span role="status">{updateLabel}</span>
         </button>
 
         <GitHubStars />
 
-        <span className="font-mono text-xs text-muted">v1.0.0</span>
+        <span className="font-mono text-xs text-muted">v{APP_VERSION}</span>
       </div>
     </footer>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Copy, Minus, Search, Settings, Square, X } from "lucide-react";
+import { APP_VERSION } from "../lib/version";
 import {
   isWindowMaximized,
   windowClose,
@@ -98,7 +99,7 @@ export default function TitleBar({
             <span className="text-[16px] font-semibold tracking-tight text-main">
               Altis
             </span>
-            <span className="font-mono text-xs text-muted">1.0.0</span>
+            <span className="font-mono text-xs text-muted">{APP_VERSION}</span>
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { api } from "./api";
 import { safeListen } from "./lib/tauri";
 import { applyTheme } from "./theme";
@@ -16,7 +16,6 @@ import SettingsModal from "./components/SettingsModal";
 import Sidebar from "./components/Sidebar";
 import StatusBar from "./components/StatusBar";
 import TitleBar from "./components/TitleBar";
-import UpdatePrompt from "./components/UpdatePrompt";
 import UtilitiesModal from "./components/UtilitiesModal";
 import VersionsExploitsPage from "./components/VersionsExploitsPage";
 import { Button } from "./components/ui/button";
@@ -37,6 +36,8 @@ import type {
   Recent,
   Settings,
 } from "./types";
+
+const UpdatePrompt = lazy(() => import("./components/UpdatePrompt"));
 
 export default function App() {
   const [page, setPage] = useState<AppPage>("accounts");
@@ -632,7 +633,9 @@ export default function App() {
           </Dialog>
         )}
 
-        <UpdatePrompt />
+        <Suspense fallback={null}>
+          <UpdatePrompt />
+        </Suspense>
         <Toaster />
       </div>
     </TooltipProvider>
