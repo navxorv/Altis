@@ -31,6 +31,21 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Read release notes
+        id: notes
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:RELEASE_TAG -ne "v$version") {
+            throw "Release tag does not match the application version"
+          }
+          $notes = Get-Content ".github/release-notes/$env:RELEASE_TAG.md" -Raw
+          "body<<RELEASE_NOTES" >> $env:GITHUB_OUTPUT
+          $notes >> $env:GITHUB_OUTPUT
+          "RELEASE_NOTES" >> $env:GITHUB_OUTPUT
+
       - name: Build & release
         uses: tauri-apps/tauri-action@v0
         env:
@@ -40,12 +55,6 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Altis ${{ github.ref_name }}"
-          releaseBody: |
-            ### Altis ${{ github.ref_name }}
-
-            Download the Windows installer below (`.msi` or the NSIS `-setup.exe`).
-
-            > Unsigned build: Windows SmartScreen may warn on first run
-            > (More info -> Run anyway).
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: true
           prerelease: false
