@@ -109,9 +109,19 @@ export default function BulkLoginTab({
     }
   }
 
-  async function runJob(job: LoginJob) {
+  async function runJob(job: LoginJob, index: number) {
     let outcome: LoginStatus = "failed";
     try {
+      if (cancelRequestedRef.current) {
+        outcome = "cancelled";
+        return;
+      }
+      // Let WebView2 finish creating the previous profile before starting the
+      // next one. All jobs still launch in this run; staggering avoids a cold
+      // startup burst that causes later windows to miss Roblox hydration.
+      await new Promise((resolve) =>
+        setTimeout(resolve, 650 + (index % 4) * 250),
+      );
       if (cancelRequestedRef.current) {
         outcome = "cancelled";
         return;
@@ -188,7 +198,9 @@ export default function BulkLoginTab({
     setCurrent(`Opening ${items.length} login windows...`);
 
     try {
-      await Promise.all(jobsRef.current.map(runJob));
+      await Promise.all(
+        jobsRef.current.map((job, index) => runJob(job, index)),
+      );
     } finally {
       if (mountedRef.current) {
         setCurrent(
@@ -309,8 +321,9 @@ export default function BulkLoginTab({
         </span>
       </div>
       <p className="text-xs leading-relaxed text-dim">
-        All accounts open together in separate login windows. Complete CAPTCHA
-        or 2-step verification in the relevant window if requested.
+        Every account launches in its own isolated window. A short stagger keeps
+        Roblox from rate-limiting the cold WebView2 startup. Complete CAPTCHA or
+        2-step verification manually in the relevant window if requested.
       </p>
       <div className="flex justify-end gap-2 pt-1">
         {!running && (
