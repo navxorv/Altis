@@ -50,7 +50,13 @@ jobs:
           if ($env:RELEASE_TAG -ne "v$version") {
             throw "Release tag does not match the application version"
           }
-          $notes = Get-Content ".github/release-notes/$env:RELEASE_TAG.md" -Raw
+          $notesPath = ".github/release-notes/$env:RELEASE_TAG.md"
+          if (Test-Path -LiteralPath $notesPath) {
+            $notes = Get-Content -LiteralPath $notesPath -Raw
+          } else {
+            $notes = "Altis $env:RELEASE_TAG`n`nAutomated production release."
+            Write-Host "No release notes file found at $notesPath; using generated release notes."
+          }
           "body<<RELEASE_NOTES" >> $env:GITHUB_OUTPUT
           $notes >> $env:GITHUB_OUTPUT
           "RELEASE_NOTES" >> $env:GITHUB_OUTPUT
