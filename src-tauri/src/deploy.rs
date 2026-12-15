@@ -32,7 +32,9 @@ fn player_roots(name: &str) -> Option<&'static str> {
         "content-textures2.zip" => "content/textures/",
         "content-models.zip" => "content/models/",
         "content-platform-fonts.zip" => "PlatformContent/pc/fonts/",
-        "content-platform-dictionaries.zip" => "PlatformContent/pc/shared_compression_dictionaries/",
+        "content-platform-dictionaries.zip" => {
+            "PlatformContent/pc/shared_compression_dictionaries/"
+        }
         "content-terrain.zip" => "PlatformContent/pc/terrain/",
         "content-textures3.zip" => "PlatformContent/pc/textures/",
         "extracontent-luapackages.zip" => "ExtraContent/LuaPackages/",
@@ -46,8 +48,12 @@ fn player_roots(name: &str) -> Option<&'static str> {
 
 fn studio_roots(name: &str) -> Option<&'static str> {
     Some(match name {
-        "RobloxStudio.zip" | "redist.zip" | "Libraries.zip" | "LibrariesQt5.zip"
-        | "WebView2.zip" | "WebView2RuntimeInstaller.zip" => "",
+        "RobloxStudio.zip"
+        | "redist.zip"
+        | "Libraries.zip"
+        | "LibrariesQt5.zip"
+        | "WebView2.zip"
+        | "WebView2RuntimeInstaller.zip" => "",
         "RibbonConfig.zip" => "RibbonConfig/",
         "shaders.zip" => "shaders/",
         "ssl.zip" => "ssl/",
@@ -68,7 +74,9 @@ fn studio_roots(name: &str) -> Option<&'static str> {
         "content-textures2.zip" => "content/textures/",
         "content-studio_svg_textures.zip" => "content/studio_svg_textures/",
         "content-platform-fonts.zip" => "PlatformContent/pc/fonts/",
-        "content-platform-dictionaries.zip" => "PlatformContent/pc/shared_compression_dictionaries/",
+        "content-platform-dictionaries.zip" => {
+            "PlatformContent/pc/shared_compression_dictionaries/"
+        }
         "content-terrain.zip" => "PlatformContent/pc/terrain/",
         "content-textures3.zip" => "PlatformContent/pc/textures/",
         "extracontent-translations.zip" => "ExtraContent/translations/",
@@ -91,9 +99,8 @@ pub struct ClientVersion {
 
 pub async fn client_version(binary_type: &str, channel: &str) -> AppResult<ClientVersion> {
     let ch = if channel.is_empty() { "LIVE" } else { channel };
-    let url = format!(
-        "https://clientsettings.roblox.com/v2/client-version/{binary_type}/channel/{ch}"
-    );
+    let url =
+        format!("https://clientsettings.roblox.com/v2/client-version/{binary_type}/channel/{ch}");
     let resp = client()?.get(url).send().await?;
     if !resp.status().is_success() {
         return Err(AppError::msg("failed to fetch client version"));
@@ -153,22 +160,35 @@ pub async fn download_deployment(
             "RobloxStudioApp.zip"
         };
         log(app, format!("[+] Downloading {zip_name}…"));
-        let bytes = c.get(format!("{version_path}{zip_name}")).send().await?.bytes().await?;
+        let bytes = c
+            .get(format!("{version_path}{zip_name}"))
+            .send()
+            .await?
+            .bytes()
+            .await?;
         std::fs::write(&out_path, &bytes)?;
         log(app, format!("[+] Saved {out_name}"));
         return Ok(out_path);
     }
 
     // Fallback to channel/common when version manifests aren't published on the requested channel.
-    log(app, format!("[+] Fetching rbxPkgManifest for {version}@{channel}…"));
+    log(
+        app,
+        format!("[+] Fetching rbxPkgManifest for {version}@{channel}…"),
+    );
     let mut vpath = version_path.clone();
     let mut manifest = c.get(format!("{vpath}rbxPkgManifest.txt")).send().await?;
     if !manifest.status().is_success() {
-        vpath = format!("{HOST}/channel/common{}{version}-", blob_dir(binary_type, arch));
+        vpath = format!(
+            "{HOST}/channel/common{}{version}-",
+            blob_dir(binary_type, arch)
+        );
         manifest = c.get(format!("{vpath}rbxPkgManifest.txt")).send().await?;
     }
     if !manifest.status().is_success() {
-        return Err(AppError::msg("failed to fetch rbxPkgManifest (bad version/channel?)"));
+        return Err(AppError::msg(
+            "failed to fetch rbxPkgManifest (bad version/channel?)",
+        ));
     }
     let body = manifest.text().await?;
     let lines: Vec<String> = body.lines().map(|l| l.trim().to_string()).collect();
@@ -184,7 +204,11 @@ pub async fn download_deployment(
     if binary_type == "WindowsPlayer" && !is_player {
         return Err(AppError::msg("manifest is not a Player build"));
     }
-    let root_of = if is_studio { studio_roots } else { player_roots };
+    let root_of = if is_studio {
+        studio_roots
+    } else {
+        player_roots
+    };
 
     let file = std::fs::File::create(&out_path)?;
     let mut out = zip::ZipWriter::new(file);
@@ -217,7 +241,9 @@ pub async fn download_deployment(
                 let mut archive = zip::ZipArchive::new(Cursor::new(&data))
                     .map_err(|e| AppError::msg(e.to_string()))?;
                 for j in 0..archive.len() {
-                    let mut entry = archive.by_index(j).map_err(|e| AppError::msg(e.to_string()))?;
+                    let mut entry = archive
+                        .by_index(j)
+                        .map_err(|e| AppError::msg(e.to_string()))?;
                     let name = entry.name().replace('\\', "/");
                     if name.ends_with('/') {
                         continue;

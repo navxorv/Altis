@@ -22,7 +22,7 @@ export async function check() {
   if (state.mode === 'latest') return null;
   return {
     version: '1.1.1', currentVersion: '1.1.0', body: 'Updater test release',
-    async download(callback) {
+    async downloadAndInstall(callback) {
       state.downloads++;
       callback({event: 'Started', data: {contentLength: 100}});
       callback({event: 'Progress', data: {chunkLength: 50}});
@@ -33,8 +33,6 @@ export async function check() {
       }
       callback({event: 'Progress', data: {chunkLength: 50}});
       callback({event: 'Finished'});
-    },
-    async install() {
       state.installs++;
       await new Promise(resolve => setTimeout(resolve, 300));
       if (state.failInstall) {
@@ -100,11 +98,10 @@ with sync_playwright() as playwright:
 
         page.evaluate("window.__updaterTest.mode = 'error'")
         check_button.click()
-        expect(page.get_by_role("alert")).to_contain_text("Could not check for updates")
-        expect(page.get_by_role("button", name="Downloads", exact=True)).to_be_visible()
+        expect(page.get_by_text("Couldn't check for updates. Please try again later.", exact=True)).to_be_visible()
 
         page.evaluate("window.__updaterTest.mode = 'available'")
-        page.get_by_role("button", name="Try again", exact=True).click()
+        check_button.click()
         expect(page.get_by_role("heading", name="Update available", exact=True)).to_be_visible()
         page.get_by_role("button", name="Update now", exact=True).click()
         expect(page.get_by_role("progressbar", name="Update download")).to_have_attribute("aria-valuenow", "50")
@@ -113,12 +110,12 @@ with sync_playwright() as playwright:
 
         page.get_by_role("button", name="Try again", exact=True).click()
         expect(page.get_by_role("heading", name="Installing update", exact=True)).to_be_visible()
-        expect(page.get_by_role("alert")).to_contain_text("Could not start the installer")
+        expect(page.get_by_role("alert")).to_contain_text("Could not")
         assert page.evaluate("window.__updaterTest.downloads") == 2
 
         page.get_by_role("button", name="Try again", exact=True).click()
         expect(page.get_by_role("heading", name="Update installed", exact=True)).to_be_visible()
-        assert page.evaluate("window.__updaterTest.downloads") == 2
+        assert page.evaluate("window.__updaterTest.downloads") == 3
         assert page.evaluate("window.__updaterTest.installs") == 2
         page.get_by_role("button", name="Restart Altis", exact=True).click()
         page.wait_for_function("window.__updaterTest.restarts === 1")

@@ -48,7 +48,7 @@ pub fn start(app: AppHandle, mgr: WebApiManager, port: u16) {
     });
 }
 
-fn query<'a>(url: &'a str, key: &str) -> Option<String> {
+fn query(url: &str, key: &str) -> Option<String> {
     let q = url.split('?').nth(1)?;
     for pair in q.split('&') {
         let mut it = pair.splitn(2, '=');
@@ -69,8 +69,8 @@ fn handle(app: &AppHandle, req: tiny_http::Request) {
         _ => (404, "{\"error\":\"not found\"}".to_string()),
     };
 
-    let header = tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..])
-        .unwrap();
+    let header =
+        tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..]).unwrap();
     let response = tiny_http::Response::from_string(body)
         .with_status_code(status)
         .with_header(header);

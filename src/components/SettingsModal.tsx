@@ -20,17 +20,16 @@ import {
   XCircle,
 } from "lucide-react";
 import { api } from "../api";
-import { APP_VERSION } from "../lib/version";
-import { isUpdateBusy, requestUpdateCheck, useUpdateStatus } from "../lib/updateStatus";
+import { useAppVersion } from "../lib/version";
+import {
+  isUpdateBusy,
+  requestUpdateCheck,
+  useUpdateStatus,
+} from "../lib/updateStatus";
 import { toast } from "../toast";
 import { cn } from "../lib/utils";
 import { Button } from "./ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "./ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Input } from "./ui/input";
 import { Select } from "./ui/select";
 import { Switch } from "./ui/switch";
@@ -85,7 +84,8 @@ const CATEGORIES: {
   {
     id: "security",
     label: "Security",
-    subtitle: "Encrypt your stored cookies and credentials with a master password.",
+    subtitle:
+      "Encrypt your stored cookies and credentials with a master password.",
     icon: Lock,
   },
   {
@@ -137,6 +137,7 @@ export default function SettingsModal({
   onSaved: (s: Settings) => void;
 }) {
   const [tab, setTab] = useState<Tab>("display");
+  const appVersion = useAppVersion();
   const updateStatus = useUpdateStatus();
   const [filter, setFilter] = useState("");
   const [s, setS] = useState<Settings | null>(null);
@@ -144,7 +145,10 @@ export default function SettingsModal({
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api.getSettings().then(setS).catch(() => {});
+    api
+      .getSettings()
+      .then(setS)
+      .catch(() => {});
   }, []);
 
   function set<K extends keyof Settings>(key: K, value: Settings[K]) {
@@ -164,7 +168,7 @@ export default function SettingsModal({
             theme_good: p.good,
             theme_bad: p.bad,
           }
-        : prev
+        : prev,
     );
   }
 
@@ -229,7 +233,7 @@ export default function SettingsModal({
               (c) =>
                 !filter.trim() ||
                 c.label.toLowerCase().includes(filter.toLowerCase()) ||
-                c.subtitle.toLowerCase().includes(filter.toLowerCase())
+                c.subtitle.toLowerCase().includes(filter.toLowerCase()),
             ).map((c) => {
               const Icon = c.icon;
               const active = tab === c.id;
@@ -243,7 +247,7 @@ export default function SettingsModal({
                       "flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border transition-colors",
                       active
                         ? "border-line-strong bg-active text-main"
-                        : "border-transparent text-dim hover:bg-elevated hover:text-main"
+                        : "border-transparent text-dim hover:bg-elevated hover:text-main",
                     )}
                   >
                     <Icon className="h-[18px] w-[18px]" />
@@ -543,7 +547,7 @@ export default function SettingsModal({
                           Altis
                         </div>
                         <div className="mt-0.5 font-mono text-xs text-dim">
-                          Version {APP_VERSION}
+                          Version {appVersion}
                         </div>
                       </div>
                     </div>
@@ -552,7 +556,11 @@ export default function SettingsModal({
                       onClick={requestUpdateCheck}
                       disabled={isUpdateBusy(updateStatus)}
                     >
-                      {updateStatus === "checking" ? "Checking..." : isUpdateBusy(updateStatus) ? "Updating..." : "Check for updates"}
+                      {updateStatus === "checking"
+                        ? "Checking..."
+                        : isUpdateBusy(updateStatus)
+                          ? "Updating..."
+                          : "Check for updates"}
                     </Button>
                   </div>
                 )}
@@ -646,7 +654,7 @@ function InlineOptions({
               "cursor-pointer border-b-2 pb-0.5 text-[13px] font-medium transition-colors",
               active
                 ? "border-main text-main"
-                : "border-transparent text-dim hover:text-main"
+                : "border-transparent text-dim hover:text-main",
             )}
           >
             {opt.label}

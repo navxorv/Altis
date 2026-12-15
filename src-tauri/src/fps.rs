@@ -5,9 +5,7 @@ fn version_roots() -> Vec<PathBuf> {
     if let Ok(local) = std::env::var("LOCALAPPDATA") {
         roots.push(PathBuf::from(local).join("Roblox").join("Versions"));
     }
-    roots.push(PathBuf::from(
-        r"C:\Program Files (x86)\Roblox\Versions",
-    ));
+    roots.push(PathBuf::from(r"C:\Program Files (x86)\Roblox\Versions"));
     roots
 }
 
@@ -30,10 +28,7 @@ pub fn apply(enabled: bool, value: u32) {
             }
             let settings_dir = dir.join("ClientSettings");
             if std::fs::create_dir_all(&settings_dir).is_ok() {
-                let _ = std::fs::write(
-                    settings_dir.join("ClientAppSettings.json"),
-                    &contents,
-                );
+                let _ = std::fs::write(settings_dir.join("ClientAppSettings.json"), &contents);
             }
         }
     }

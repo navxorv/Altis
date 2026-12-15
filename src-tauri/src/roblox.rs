@@ -86,7 +86,10 @@ pub async fn auth_ticket(cookie: &str, csrf: &str) -> AppResult<String> {
             .header("Cookie", cookie_header(cookie))
             .header("X-CSRF-TOKEN", &token)
             .header("Origin", "https://www.roblox.com")
-            .header("Referer", "https://www.roblox.com/games/4924922222/Brookhaven-RP")
+            .header(
+                "Referer",
+                "https://www.roblox.com/games/4924922222/Brookhaven-RP",
+            )
             .header("Content-Type", "application/json")
             .send()
             .await?;
@@ -101,7 +104,11 @@ pub async fn auth_ticket(cookie: &str, csrf: &str) -> AppResult<String> {
             }
         }
 
-        match resp.headers().get("x-csrf-token").and_then(|v| v.to_str().ok()) {
+        match resp
+            .headers()
+            .get("x-csrf-token")
+            .and_then(|v| v.to_str().ok())
+        {
             Some(fresh) if fresh != token => token = fresh.to_string(),
             _ => break,
         }
@@ -129,7 +136,11 @@ async fn csrf_post(
         .await?;
 
     if resp.status() == reqwest::StatusCode::FORBIDDEN {
-        if let Some(fresh) = resp.headers().get("x-csrf-token").and_then(|v| v.to_str().ok()) {
+        if let Some(fresh) = resp
+            .headers()
+            .get("x-csrf-token")
+            .and_then(|v| v.to_str().ok())
+        {
             *token = fresh.to_string();
             return Ok(c
                 .post(url)
@@ -261,7 +272,9 @@ async fn universe_id(place_id: i64) -> AppResult<i64> {
     let url = format!("https://apis.roblox.com/universes/v1/places/{place_id}/universe");
     let resp = client()?.get(url).send().await?;
     if !resp.status().is_success() {
-        return Err(AppError::msg("could not resolve universe for that Place ID"));
+        return Err(AppError::msg(
+            "could not resolve universe for that Place ID",
+        ));
     }
     Ok(resp.json::<UniverseIdResponse>().await?.universe_id)
 }
@@ -337,9 +350,7 @@ struct ServersResponse {
 }
 
 pub async fn random_job_id(place_id: i64, lowest: bool) -> AppResult<String> {
-    let url = format!(
-        "https://games.roblox.com/v1/games/{place_id}/servers/Public?limit=100"
-    );
+    let url = format!("https://games.roblox.com/v1/games/{place_id}/servers/Public?limit=100");
     let resp = client()?.get(url).send().await?;
     if !resp.status().is_success() {
         return Ok(String::new());
@@ -611,9 +622,8 @@ struct OutfitsResp {
 }
 
 pub async fn list_outfits(user_id: i64) -> AppResult<Vec<Outfit>> {
-    let url = format!(
-        "https://avatar.roblox.com/v1/users/{user_id}/outfits?page=1&itemsPerPage=50"
-    );
+    let url =
+        format!("https://avatar.roblox.com/v1/users/{user_id}/outfits?page=1&itemsPerPage=50");
     let resp = client()?.get(url).send().await?;
     if !resp.status().is_success() {
         return Err(AppError::msg("failed to fetch outfits"));
@@ -825,11 +835,7 @@ pub async fn set_follow_privacy(cookie: &str, privacy: &str) -> AppResult<()> {
 }
 
 // Returns the rotated `.ROBLOSECURITY` cookie if Roblox issues one.
-pub async fn change_password(
-    cookie: &str,
-    current: &str,
-    new: &str,
-) -> AppResult<Option<String>> {
+pub async fn change_password(cookie: &str, current: &str, new: &str) -> AppResult<Option<String>> {
     let csrf = csrf_token(cookie).await?;
     let resp = client()?
         .post("https://auth.roblox.com/v2/user/passwords/change")
@@ -864,7 +870,9 @@ pub async fn change_email(cookie: &str, password: &str, email: &str) -> AppResul
     if resp.status().is_success() {
         Ok(())
     } else {
-        Err(AppError::msg("failed to change email (password may be wrong)"))
+        Err(AppError::msg(
+            "failed to change email (password may be wrong)",
+        ))
     }
 }
 
@@ -905,9 +913,7 @@ pub async fn private_access_code(
     place_id: i64,
     link_code: &str,
 ) -> AppResult<String> {
-    let url = format!(
-        "https://www.roblox.com/games/{place_id}?privateServerLinkCode={link_code}"
-    );
+    let url = format!("https://www.roblox.com/games/{place_id}?privateServerLinkCode={link_code}");
     let body = client()?
         .get(url)
         .header("Cookie", cookie_header(cookie))
@@ -916,14 +922,14 @@ pub async fn private_access_code(
         .text()
         .await?;
 
-    let re = regex::Regex::new(
-        r"Roblox\.GameLauncher\.joinPrivateGame\(\d+\s*,\s*'([\w-]+)'",
-    )
-    .unwrap();
+    let re =
+        regex::Regex::new(r"Roblox\.GameLauncher\.joinPrivateGame\(\d+\s*,\s*'([\w-]+)'").unwrap();
     re.captures(&body)
         .and_then(|c| c.get(1))
         .map(|m| m.as_str().to_string())
-        .ok_or_else(|| AppError::msg("could not resolve the private server (bad link or no access)"))
+        .ok_or_else(|| {
+            AppError::msg("could not resolve the private server (bad link or no access)")
+        })
 }
 
 pub fn build_private_uri(
@@ -1013,7 +1019,10 @@ pub async fn quick_login_create() -> AppResult<QuickLoginSession> {
             let image_url = if body.image_path.is_empty() {
                 String::new()
             } else {
-                format!("https://apis.roblox.com/auth-token-service{}", body.image_path)
+                format!(
+                    "https://apis.roblox.com/auth-token-service{}",
+                    body.image_path
+                )
             };
             return Ok(QuickLoginSession {
                 code: body.code,
@@ -1234,9 +1243,7 @@ pub async fn list_friend_requests(cookie: &str) -> AppResult<Vec<FriendRequestIt
 pub async fn accept_friend_request(cookie: &str, requester_id: i64) -> AppResult<()> {
     let mut token = csrf_token(cookie).await?;
     let c = client()?;
-    let url = format!(
-        "https://friends.roblox.com/v1/users/{requester_id}/accept-friend-request"
-    );
+    let url = format!("https://friends.roblox.com/v1/users/{requester_id}/accept-friend-request");
 
     for _ in 0..2 {
         let resp = c

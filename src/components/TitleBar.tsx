@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Copy, Minus, Search, Settings, Square, X } from "lucide-react";
-import { APP_VERSION } from "../lib/version";
+import { useAppVersion } from "../lib/version";
 import {
   isWindowMaximized,
   windowClose,
@@ -19,6 +19,7 @@ export default function TitleBar({
   onGoClients: () => void;
   onOpenSettings: () => void;
 }) {
+  const appVersion = useAppVersion();
   const [maximized, setMaximized] = useState(false);
 
   useEffect(() => {
@@ -99,7 +100,7 @@ export default function TitleBar({
             <span className="text-[16px] font-semibold tracking-tight text-main">
               Altis
             </span>
-            <span className="font-mono text-xs text-muted">{APP_VERSION}</span>
+            <span className="font-mono text-xs text-muted">{appVersion}</span>
           </div>
         </div>
 
@@ -110,7 +111,9 @@ export default function TitleBar({
         >
           <span className="flex items-center gap-2.5 truncate">
             <Search className="h-4 w-4 shrink-0 text-dim" />
-            <span className="truncate">Search accounts, games, commands...</span>
+            <span className="truncate">
+              Search accounts, games, commands...
+            </span>
           </span>
           <kbd className="ml-3 shrink-0 font-mono text-xs text-muted">
             Ctrl+K

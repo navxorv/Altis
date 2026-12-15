@@ -89,7 +89,11 @@ pub struct WeaoExploit {
 pub async fn get_versions(kind: &str) -> AppResult<WeaoVersions> {
     let endpoint = match kind {
         "current" | "future" | "past" => format!("https://weao.xyz/api/versions/{kind}"),
-        _ => return Err(AppError::msg("invalid version kind (expected current, future, or past)")),
+        _ => {
+            return Err(AppError::msg(
+                "invalid version kind (expected current, future, or past)",
+            ))
+        }
     };
 
     let resp = client()?.get(&endpoint).send().await?;

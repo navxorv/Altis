@@ -126,6 +126,7 @@ async fn run_server(
     Ok(())
 }
 
+#[allow(clippy::result_large_err)]
 async fn handle_conn(app: AppHandle, mgr: NexusManager, stream: tokio::net::TcpStream) {
     let mut uri = String::new();
     let ws = tokio_tungstenite::accept_hdr_async(stream, |req: &Request, resp: Response| {

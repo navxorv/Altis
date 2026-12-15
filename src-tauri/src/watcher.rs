@@ -37,7 +37,8 @@ pub fn spawn(app: AppHandle) {
             if enabled && close_title && !win_title.trim().is_empty() {
                 let killed = platform::close_by_title(&win_title);
                 if killed > 0 {
-                    let msg = format!("Closed {killed} Roblox client(s) matching title \"{win_title}\"");
+                    let msg =
+                        format!("Closed {killed} Roblox client(s) matching title \"{win_title}\"");
                     let _ = app.emit("watcher-log", msg.clone());
                     logs::push(&app, "warn", "watcher", msg);
                 }
@@ -86,7 +87,9 @@ pub fn spawn_relauncher(app: AppHandle) {
             };
 
             let ids: Vec<i64> = targets.iter().map(|t| t.0).collect();
-            let presences = roblox::presence(&probe_cookie, &ids).await.unwrap_or_default();
+            let presences = roblox::presence(&probe_cookie, &ids)
+                .await
+                .unwrap_or_default();
             let in_game: HashSet<i64> = presences
                 .iter()
                 .filter(|p| p.user_presence_type == 2)
@@ -99,7 +102,7 @@ pub fn spawn_relauncher(app: AppHandle) {
                 }
                 if cooldown
                     .get(&uid)
-                    .map_or(false, |t| t.elapsed() < Duration::from_secs(90))
+                    .is_some_and(|t| t.elapsed() < Duration::from_secs(90))
                 {
                     continue;
                 }
@@ -109,8 +112,14 @@ pub fn spawn_relauncher(app: AppHandle) {
                         let msg = format!("Auto-relaunched @{username} into place {place}");
                         let _ = app.emit("watcher-log", msg.clone());
                         logs::push(&app, "info", "relauncher", msg);
-                        if settings.webhook_on_relaunch && !settings.discord_webhook_url.trim().is_empty() {
-                            let job_val = if job.is_empty() { "Public".to_string() } else { job.clone() };
+                        if settings.webhook_on_relaunch
+                            && !settings.discord_webhook_url.trim().is_empty()
+                        {
+                            let job_val = if job.is_empty() {
+                                "Public".to_string()
+                            } else {
+                                job.clone()
+                            };
                             let thumb = format!("https://www.roblox.com/headshot-thumbnail/image?userId={uid}&width=150&height=150&format=png");
                             let _ = logs::send_webhook(
                                 &settings.discord_webhook_url,

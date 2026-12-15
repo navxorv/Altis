@@ -1000,11 +1000,7 @@ pub fn nexus_status(mgr: State<'_, NexusManager>) -> NexusStatus {
 }
 
 #[tauri::command]
-pub fn nexus_start(
-    port: u16,
-    app: AppHandle,
-    mgr: State<'_, NexusManager>,
-) -> AppResult<()> {
+pub fn nexus_start(port: u16, app: AppHandle, mgr: State<'_, NexusManager>) -> AppResult<()> {
     nexus::start(app, (*mgr).clone(), port)
 }
 
@@ -1014,11 +1010,7 @@ pub fn nexus_stop(mgr: State<'_, NexusManager>) {
 }
 
 #[tauri::command]
-pub fn nexus_execute(
-    targets: Vec<String>,
-    script: String,
-    mgr: State<'_, NexusManager>,
-) -> usize {
+pub fn nexus_execute(targets: Vec<String>, script: String, mgr: State<'_, NexusManager>) -> usize {
     nexus::send_to(&mgr, &targets, &format!("execute {script}"))
 }
 
@@ -1034,19 +1026,12 @@ pub fn nexus_teleport(
 }
 
 #[tauri::command]
-pub fn nexus_command(
-    targets: Vec<String>,
-    message: String,
-    mgr: State<'_, NexusManager>,
-) -> usize {
+pub fn nexus_command(targets: Vec<String>, message: String, mgr: State<'_, NexusManager>) -> usize {
     nexus::send_to(&mgr, &targets, &message)
 }
 
 #[tauri::command]
-pub async fn get_client_version(
-    binary_type: String,
-    channel: String,
-) -> AppResult<ClientVersion> {
+pub async fn get_client_version(binary_type: String, channel: String) -> AppResult<ClientVersion> {
     deploy::client_version(&binary_type, &channel).await
 }
 
@@ -1134,11 +1119,7 @@ pub async fn change_email(
 }
 
 #[tauri::command]
-pub async fn quick_login(
-    user_id: i64,
-    code: String,
-    state: State<'_, AppState>,
-) -> AppResult<()> {
+pub async fn quick_login(user_id: i64, code: String, state: State<'_, AppState>) -> AppResult<()> {
     let cookie = cookie_for(&state, user_id)?;
     roblox::quick_login(&cookie, code.trim()).await
 }
@@ -1425,9 +1406,11 @@ pub async fn open_game_picker(
         .parse()
         .map_err(|_| AppError::msg("bad roblox url"))?;
 
-    let data_dir = crate::store::data_dir()?
-        .join("browsers")
-        .join(user_id.map(|u| u.to_string()).unwrap_or_else(|| "picker".to_string()));
+    let data_dir = crate::store::data_dir()?.join("browsers").join(
+        user_id
+            .map(|u| u.to_string())
+            .unwrap_or_else(|| "picker".to_string()),
+    );
     std::fs::create_dir_all(&data_dir)?;
 
     let app_nav = app.clone();
@@ -1440,12 +1423,7 @@ pub async fn open_game_picker(
         .initialization_script(PICKER_JS)
         .on_navigation(move |url| {
             if url.scheme() == "altis-pick" {
-                if let Some(pid) = url
-                    .path()
-                    .trim_start_matches('/')
-                    .parse::<i64>()
-                    .ok()
-                {
+                if let Ok(pid) = url.path().trim_start_matches('/').parse::<i64>() {
                     let _ = app_nav.emit("webview-game-picked", pid);
                 }
                 let app_close = app_nav.clone();
@@ -1459,10 +1437,7 @@ pub async fn open_game_picker(
                 });
                 return false;
             }
-            if url.scheme() == "roblox-player" {
-                return false;
-            }
-            true
+            url.scheme() != "roblox-player"
         })
         .on_page_load(move |win, payload| {
             if matches!(payload.event(), PageLoadEvent::Finished) {
@@ -1588,7 +1563,12 @@ pub fn list_active_clients(state: State<'_, AppState>) -> Vec<ActiveClient> {
 #[tauri::command]
 pub fn kill_client(pid: u32, app: AppHandle) -> AppResult<()> {
     if platform::kill_pid(pid) {
-        logs::push(&app, "info", "clients", format!("Closed Roblox client PID {pid}"));
+        logs::push(
+            &app,
+            "info",
+            "clients",
+            format!("Closed Roblox client PID {pid}"),
+        );
         Ok(())
     } else {
         Err(AppError::msg(format!("could not close process {pid}")))
@@ -1724,4 +1704,3 @@ pub async fn test_webhook(url: String, app: AppHandle) -> AppResult<()> {
     logs::push(&app, "info", "webhook", "Sent Discord webhook test message");
     Ok(())
 }
-

@@ -39,9 +39,11 @@ pub fn set_multi_instance(enable: bool, handle: &mut Option<isize>) {
     if enable {
         if handle.is_none() {
             unsafe {
-                if let Ok(h) =
-                    CreateMutexW(None, BOOL::from(true), &HSTRING::from("ROBLOX_singletonMutex"))
-                {
+                if let Ok(h) = CreateMutexW(
+                    None,
+                    BOOL::from(true),
+                    &HSTRING::from("ROBLOX_singletonMutex"),
+                ) {
                     *handle = Some(h.0 as isize);
                 }
             }
@@ -98,10 +100,12 @@ pub fn close_low_memory(min_mb: u64) -> usize {
     let min_bytes = min_mb.saturating_mul(1024 * 1024);
     let mut killed = 0;
     for process in sys.processes().values() {
-        if is_roblox(process) && process.memory() > 0 && process.memory() < min_bytes {
-            if process.kill() {
-                killed += 1;
-            }
+        if is_roblox(process)
+            && process.memory() > 0
+            && process.memory() < min_bytes
+            && process.kill()
+        {
+            killed += 1;
         }
     }
     killed
@@ -142,9 +146,9 @@ pub fn list_active_clients(
             .collect::<Vec<_>>()
             .join(" ");
 
-        let matched = accounts.iter().find(|(_, _, tracker)| {
-            !tracker.is_empty() && cmd.contains(&format!("-b {tracker}"))
-        });
+        let matched = accounts
+            .iter()
+            .find(|(_, _, tracker)| !tracker.is_empty() && cmd.contains(&format!("-b {tracker}")));
 
         let bytes = process.memory();
         out.push(ActiveClient {
@@ -241,9 +245,8 @@ pub fn arrange_windows(action: &str) -> AppResult<usize> {
     use sysinfo::{ProcessesToUpdate, System};
     use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
     use windows::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetSystemMetrics, GetWindowTextW, GetWindowThreadProcessId,
-        IsWindowVisible, MoveWindow, ShowWindow, SM_CXSCREEN, SM_CYSCREEN, SW_MINIMIZE,
-        SW_RESTORE,
+        EnumWindows, GetSystemMetrics, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
+        MoveWindow, ShowWindow, SM_CXSCREEN, SM_CYSCREEN, SW_MINIMIZE, SW_RESTORE,
     };
 
     let mut sys = System::new();
@@ -321,14 +324,7 @@ pub fn arrange_windows(action: &str) -> AppResult<usize> {
                     let _ = ShowWindow(*hwnd, SW_RESTORE);
                     let col = (i as i32) % cols;
                     let row = (i as i32) / cols;
-                    let _ = MoveWindow(
-                        *hwnd,
-                        col * cell_w,
-                        row * cell_h,
-                        cell_w,
-                        cell_h,
-                        true,
-                    );
+                    let _ = MoveWindow(*hwnd, col * cell_w, row * cell_h, cell_w, cell_h, true);
                 }
             }
             _ => return Err(AppError::msg("unknown window layout action")),
@@ -340,5 +336,7 @@ pub fn arrange_windows(action: &str) -> AppResult<usize> {
 
 #[cfg(not(windows))]
 pub fn arrange_windows(_action: &str) -> AppResult<usize> {
-    Err(AppError::msg("window layout control is only supported on Windows"))
+    Err(AppError::msg(
+        "window layout control is only supported on Windows",
+    ))
 }
